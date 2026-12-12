@@ -1,0 +1,21 @@
+<!doctype html><html lang="nl"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Better Art prototype</title>
+<style>
+:root{--bg:#fafaf8;--fg:#1c1c1a;--mut:#6b6b66;--line:#dcdcd5;--acc:#3b3bb8}
+@media(prefers-color-scheme:dark){:root{--bg:#18181a;--fg:#ececea;--mut:#9a9a94;--line:#34343a;--acc:#8c8cff}}
+*{box-sizing:border-box}body{margin:0;font:15px/1.5 system-ui,sans-serif;background:var(--bg);color:var(--fg)}
+header{display:flex;flex-wrap:wrap;gap:12px;align-items:center;justify-content:space-between;padding:12px 16px;border-bottom:1px solid var(--line)}
+.tag{background:#d9480f;color:#fff;border-radius:4px;padding:2px 8px;font-size:12px}
+nav{display:flex;flex-wrap:wrap;gap:4px;padding:8px 16px;border-bottom:1px solid var(--line)}
+nav a{padding:6px 12px;border-radius:6px;color:var(--fg);text-decoration:none}nav a.on{background:var(--acc);color:#fff}
+main{padding:16px;max-width:960px;overflow-x:auto}select{font:inherit;padding:4px}
+table{border-collapse:collapse;width:100%;margin:8px 0}th,td{text-align:left;padding:8px;border-bottom:1px solid var(--line)}
+.cards{display:flex;flex-wrap:wrap;gap:12px}.card{border:1px solid var(--line);border-radius:8px;padding:12px 16px;min-width:120px}.card b{display:block;font-size:24px}
+.badge{border:1px solid var(--line);border-radius:99px;padding:1px 10px;font-size:13px}.badge.bad{border-color:#d9480f;color:#d9480f}
+.muted{color:var(--mut)}code{font-size:13px}
+</style></head><body>
+<header><div><b>Better Art</b> <span class="tag">PROTOTYPE · nepdata</span></div>
+<label>Kijk als rol: <select id="role"></select></label></header>
+<nav id="nav"></nav><main id="main"></main>
+<script src="logic.js"></script><script src="data.js"></script><script src="app.js"></script>
+</body></html>
