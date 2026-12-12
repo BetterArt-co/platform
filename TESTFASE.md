@@ -31,3 +31,42 @@ Datum: 2026-12-12. Bron: het plan-document (Claude Docs). Eerdere chats en het t
 - Plak of deel blueprint en technisch ontwerp, zodat de schermen kloppen.
 - Bevestig of corrigeer de rollenmatrix (B1) en percentages (B3).
 - Stap A start nu: Scalingo, GitHub-organisatie, Mollie Connect, domein, achtervang. Die hebben de langste wachttijd.
+
+---
+
+# Testfase 1b: het React-ontwerp van het interne dashboard
+
+Bron: de React-code die je in de chat plakte. Staat nu in `app/` (Vite + React 18). Starten: `cd app && npm install && npm run dev`.
+`prototype/` hierboven is mijn eerdere eigen versie en is hiermee vervangen als referentie. De 85/15-logica en tests daarin blijven bruikbaar.
+
+## Wat ging goed
+- Het ontwerp draait ongewijzigd en bouwt (`vite build`, 207 kB, 59 kB gzip).
+- Alle 7 schermen (Dashboard, Members, Catalogue, Legal, Collections, Tour, Firm) openen zonder runtime-fouten of console-errors, in een echte browser doorgeklikt.
+- Zoeken, filteren, sorteren, detailpagina met 4 tabs en alle modals werken.
+- Stijl (crème/bordeaux, Georgia) is consistent.
+
+## Wat ging fout of klopt niet
+**Inhoudelijk (belangrijk, raakt geld):**
+1. **Uitbetalingspercentage is 72%, het plan zegt 85/15.** In Members > Financial is "Mgmt Fee" 28% en "Net Payout" 72%. Ook de Legal-tekst en Settings ("Payout Rate 72") zeggen 72%. Het plan (B3) noemt 85/15. Een van beide klopt niet; jij moet beslissen welke. Dit is de belangrijkste open vraag.
+2. **Collections-cijfers kloppen niet.** "Total Claimed" toont €2.420 met "3 cases", maar er zijn 5 zaken. "Collected €520" en "In Progress €1.480" zijn hardgecodeerd en tellen de zaak met status "Claimed" (€420) niet mee. Firm zegt "5 cases, €2.2k", dat is ook niet gelijk aan €2.420.
+3. **Alleen Annastashia/Super Admin.** Er is geen rolwissel. De rollen uit het plan (Better Art Manager, CN Law Finance, Collections Staff, Founding Member) en hun rechten ontbreken.
+4. **Geld staat als tekst** ("€1.200") en wordt met `parseInt` en regex omgezet. Dat breekt zodra er een bedrag met decimalen of een andere notatie komt. Moet naar hele centen (zoals `prototype/logic.js`).
+5. **Echte namen in de nepdata?** De 20 leden hebben realistische namen (bijv. "Cold Captures", "Kevin Schenker"). Als dit echte makers zijn, hoort dat niet in code in een repository. Bevestig dat het fictief is, anders vervang ik ze door "Voorbeeld Maker N".
+
+**Functioneel:**
+6. **Niets wordt opgeslagen.** Add Member: formulier invullen en bevestigen geeft een succesmelding, maar de lijst blijft op 20 (getest). Edit en Remove doen hetzelfde. De ledenlijst is een vaste constante.
+7. **Member Portal is een lege staat.** Klikken op een lid toont alleen een melding ("Opening portal for Soso…") en het scherm blijft op "Select a member". Het eigenlijke portal ontbreekt dus, ondanks dat je schreef "dit is het member portal": bij dat bericht kwam geen bijlage of link mee. Stuur die opnieuw.
+8. **Veel vaste cijfers.** Tour ("Active Tours 2"), onboarding per lid en financiële kwartaalverdeling (55%/45%) zijn gesimuleerd, niet berekend uit data.
+9. **Geen echte login, 2FA of auditlog**, zoals verwacht in dit stadium (E1).
+
+**Techniek:**
+10. **Dubbele stijlsleutels.** Op meerdere plekken staan `border` en `borderBottom`/`borderLeft` dubbel in dezelfde stijl (esbuild waarschuwt). Daardoor geldt de laatste, en zijn bedoelde randen soms onzichtbaar.
+11. **Niet mobiel bruikbaar.** Vaste breedtes (zijbalk 172 + rechterpaneel 230): bij 390 px is de pagina 518 px breed en scrolt horizontaal. Voor een intern dashboard acceptabel, voor het portal niet.
+12. **Eén bestand van ~1000 regels** met stijlen inline. Werkt, maar is lastig te onderhouden zonder developer. Opsplitsen in componenten en data is de eerstvolgende opschoning.
+13. **Ongebruikte code**: `statuses`, `Icon star/eye/camera/film/mic`, `navItems.tour` mismatch (navItems bevat 7 items maar `slice(0,6)` toont Firm apart).
+
+## Besluiten die ik van je nodig heb
+- 72% of 85/15?
+- Zijn de namen in het ontwerp fictief?
+- Stuur het Member Portal opnieuw (link of plak).
+- Wil je dat ik eerst de bugs 2, 4, 6 en 10 repareer (nog zonder backend), of eerst op het portal wachten?
