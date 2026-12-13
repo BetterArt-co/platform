@@ -51,11 +51,11 @@ Bron: de React-code die je in de chat plakte. Staat nu in `app/` (Vite + React 1
 2. **Collections-cijfers kloppen niet.** "Total Claimed" toont €2.420 met "3 cases", maar er zijn 5 zaken. "Collected €520" en "In Progress €1.480" zijn hardgecodeerd en tellen de zaak met status "Claimed" (€420) niet mee. Firm zegt "5 cases, €2.2k", dat is ook niet gelijk aan €2.420.
 3. **Alleen Annastashia/Super Admin.** Er is geen rolwissel. De rollen uit het plan (Better Art Manager, CN Law Finance, Collections Staff, Founding Member) en hun rechten ontbreken.
 4. **Geld staat als tekst** ("€1.200") en wordt met `parseInt` en regex omgezet. Dat breekt zodra er een bedrag met decimalen of een andere notatie komt. Moet naar hele centen (zoals `prototype/logic.js`).
-5. **Echte namen in de nepdata?** De 20 leden hebben realistische namen (bijv. "Cold Captures", "Kevin Schenker"). Als dit echte makers zijn, hoort dat niet in code in een repository. Bevestig dat het fictief is, anders vervang ik ze door "Voorbeeld Maker N".
+5. **Echte namen in de nepdata?** Opgelost in 1c: alle namen zijn fictief.
 
 **Functioneel:**
 6. **Niets wordt opgeslagen.** Add Member: formulier invullen en bevestigen geeft een succesmelding, maar de lijst blijft op 20 (getest). Edit en Remove doen hetzelfde. De ledenlijst is een vaste constante.
-7. **Member Portal is een lege staat.** Klikken op een lid toont alleen een melding ("Opening portal for Soso…") en het scherm blijft op "Select a member". Het eigenlijke portal ontbreekt dus, ondanks dat je schreef "dit is het member portal": bij dat bericht kwam geen bijlage of link mee. Stuur die opnieuw.
+7. **Member Portal is een lege staat.** Klikken op een lid toont alleen een melding en het scherm blijft leeg. Het eigenlijke portal ontbreekt dus, ondanks dat je schreef "dit is het member portal": bij dat bericht kwam geen bijlage of link mee. Stuur die opnieuw.
 8. **Veel vaste cijfers.** Tour ("Active Tours 2"), onboarding per lid en financiële kwartaalverdeling (55%/45%) zijn gesimuleerd, niet berekend uit data.
 9. **Geen echte login, 2FA of auditlog**, zoals verwacht in dit stadium (E1).
 
@@ -70,3 +70,41 @@ Bron: de React-code die je in de chat plakte. Staat nu in `app/` (Vite + React 1
 - Zijn de namen in het ontwerp fictief?
 - Stuur het Member Portal opnieuw (link of plak).
 - Wil je dat ik eerst de bugs 2, 4, 6 en 10 repareer (nog zonder backend), of eerst op het portal wachten?
+
+---
+
+# Testfase 1c: bugs opgelost en benodigde invoer ingevuld
+
+Uitgangspunten van jou: 72% aanhouden (later aanpasbaar), fictieve namen, bugs oplossen, benodigde invoer in de repo.
+
+## Opgelost (nummers verwijzen naar 1b)
+| # | Probleem | Oplossing | Gecontroleerd |
+|---|---|---|---|
+| 1 | Percentage 72 vs 85/15 | `PAYOUT_PCT` in `config.js`, wijzigbaar in Instellingen. Alle berekeningen en de Legal-tekst volgen die waarde. | 70% wijzigt "Net payout"; 150% wordt geweigerd |
+| 2 | Collections-totalen klopten niet | Totalen zijn afgeleid uit de zaken | €7.108 totaal (12 zaken), €2.635 geïnd, €4.310 lopend |
+| 3 | Alleen Super Admin | 5 rollen met schermmatrix; rollenwisselaar rechtsboven | Collections Staff: 3 schermen; Founding Member: alleen portal |
+| 4 | Geld als tekst | Bedragen in hele centen (`money.js`); invoer "1.200,50" wordt omgezet; ongeldige invoer geweigerd | Foutmelding bij "abc" |
+| 5 | Echte namen | Alle leden, partijen, locaties en managers zijn fictief. Organisatienamen uit het ontwerp (CN Law Finance, Novitasz, Better Art) zijn blijven staan. | Visueel gecontroleerd |
+| 6 | Niets opgeslagen | Toevoegen, bewerken, archiveren, werken, zaken, shows, onboardingstappen en statussen werken echt | 21 leden na toevoegen, 20 na archiveren |
+| 7 | Member Portal was leeg | Echt portal: werken, uitbetalingen (netto), onboarding, lid kiezen | Ontvangen (netto) klopt met het percentage |
+| 8 | Vaste cijfers | Tellers en totalen komen uit de data; de kwartaalverdeling 55/45 is weg | Via de data gecontroleerd |
+| 10 | Dubbele stijlsleutels | Stijlen staan in `styles.css` als klassen | Build zonder waarschuwingen |
+| 11 | Niet mobiel bruikbaar | Responsief: rechterpaneel onder 1100 px verborgen, zijbalk wordt een balk bovenaan, tabellen scrollen binnen hun vak | 390 px: geen paginascroll op alle 8 schermen |
+| 12 | Eén groot bestand | Opgesplitst: `config.js`, `data.js`, `money.js`, `ui.jsx`, `views.jsx`, `App.jsx`, `styles.css` | Build slaagt |
+| 13 | Ongebruikte code | Verwijderd; één navigatielijst | n.v.t. |
+
+Extra: knoppen die alleen een melding gaven (PDF, Q2-rapporten, "Navigating to…") zijn verwijderd of werken nu echt. CSV-export werkt. PDF-rapportages horen bij E4 en E5.
+Extra: tags op het donkere rechterpaneel waren onleesbaar; opgelost.
+
+## Ingevuld in de repo
+`docs/fase1-invoer.md` bevat de invoer voor de plan-stappen B1 t/m B4 en C3, met per waarde de status (aanname, bevestigd of open). Een wijziging van het percentage gaat via `config.js` of Instellingen.
+
+## Test
+Browsertest met 18 controles: rollen, toevoegen/bewerken/archiveren, bedragen, instellingen, portal en mobiele breedte. Alle geslaagd, geen console-fouten. Het testscript staat niet in de repo.
+
+## Nog open
+- Bevestigen: 72% (B3), rollenmatrix (B1), afrondingsregel, klikvergoeding.
+- Onboardingfases samenvoegen (B2): ontwerp gebruikt andere statussen dan het plan.
+- Teksten en e-mails (B4) en scope (C3) bevestigen.
+- Portal-ontwerp opnieuw sturen. Het huidige portal is een tussenversie op basis van het interne ontwerp.
+- Gegevens worden nog niet opgeslagen na herladen. Dat hoort bij E1.
