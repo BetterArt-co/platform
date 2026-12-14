@@ -108,3 +108,55 @@ Browsertest met 18 controles: rollen, toevoegen/bewerken/archiveren, bedragen, i
 - Teksten en e-mails (B4) en scope (C3) bevestigen.
 - Portal-ontwerp opnieuw sturen. Het huidige portal is een tussenversie op basis van het interne ontwerp.
 - Gegevens worden nog niet opgeslagen na herladen. Dat hoort bij E1.
+
+---
+
+# Testfase 1d: bevestigde tarieven verwerkt
+
+Datum: 2026-12-14. De opdrachtgever heeft de tarieven bevestigd. Die zijn verwerkt in de invoerlijst, de rekenlogica, de React-app en het prototype.
+
+## Wat is veranderd
+- `app/src/config.js`: `PAYOUT_PCT` en `CLICK_CENTS` zijn vervangen door `TARIFF` (Regular 72% incasso / 85% licentie, Founding 90%, klik 15 cent, 90/10) en `FOUNDING_WARNING_DAYS = 30`.
+- `app/src/tariffs.js` (nieuw): percentage per lid en soort, einde van het eerste jaar, melding, klikvergoeding, datumcontrole.
+- Leden: Founding Member met startdatum (zes fictieve Founding Members), tarief en datum van de laatste bevestiging. Bij "Add member" kies je het soort lid.
+- Zaken: soort incasso of licentie. Het netto per zaak volgt het tarief van het lid en de soort.
+- Dashboard: melding "Founding rate: action needed" voor leden waarvan het eerste jaar binnen 30 dagen afloopt, of is afgelopen, en waarvan het tarief niet is bevestigd.
+- Members: financieel tabblad per zaak met soort en percentage; bevestiging van het tarief via Edit.
+- Instellingen: het veld voor het uitbetalingspercentage is verwijderd.
+- Firm: de bevestigde tarieven.
+- Prototype: klikken per periode optellen en één keer verdelen; tarief per lid en soort; facturen met soort; `prototype/screenshot-geld.png` vernieuwd.
+
+## Testresultaten
+| Test | Resultaat |
+|---|---|
+| `npm test` in `app/` (node:test) | 19 van 19 geslaagd |
+| `node test/logic.test.js` (prototype) | 16 van 16 geslaagd |
+| Browsertest (Playwright, 1440 px en 390 px) | 32 van 32 geslaagd, geen console-fouten, geen horizontale paginascroll op telefoonbreedte |
+| `npx vite build` in `app/` | geslaagd |
+| Prototype in de browser | Geld: 90% en 72/85% correct. Campagnes: 2760 klikken = €414,00, waarvan €372,60 naar de maker. Geen fouten. |
+
+Controlegetallen:
+- 1.000 klikken = €150,00: €135,00 voor de maker, €15,00 voor Better Art.
+- 3 klikken = €0,45: 40,5 cent wordt 41 cent voor de maker, 4 cent voor Better Art.
+- Liam (eerste jaar eindigt 30-12-2026): melding. Noor (eindigt 01-03-2027): geen melding. Sanne (eindigde 01-06-2026, niet bevestigd): melding.
+
+## Wat ging goed
+- Alle tarieven staan op één plek (`TARIFF`). Het tarief per lid en soort komt uit één functie (`makerPctFor`), in de app en het prototype.
+- De klikregel is getest op de som: voor 0 t/m 999 klikken is maker + Better Art altijd gelijk aan het totaal.
+- De melding verdwijnt pas na bevestiging, en niet bij het simpelweg verstrijken van de datum.
+
+## Wat ging fout of is nog niet af
+1. **Testnamen fout gevonden en hersteld.** In `test/logic.test.js` stond "1000 klikken = 15,00 euro". Dat is €150,00. De asserts (centen) waren al juist.
+2. **De browsertest hangt af van de datum.** De melding van Liam en Sanne klopt op 14-12-2026. Op een andere datum wijzigen de verwachte uitkomsten.
+3. **Bevestigingen gaan verloren bij herladen.** Dat is de bekende beperking van het prototype (E1).
+4. **De klikvergoeding staat niet in de React-app**, alleen in het prototype en de tests. De app heeft nog geen campagnes.
+5. **Het tarief wordt niet afgedwongen op serverniveau.** Er is geen backend.
+6. **Startdatums zijn verzonnen** om de melding te testen. De echte datums moeten van de opdrachtgever komen.
+7. **Aannames in de code:** halve cent naar boven afronden; het eerste jaar eindigt op 28 februari bij een startdatum op 29 februari; welke zaken licentie zijn, is verzonnen.
+
+## Open
+- Tarief voor tourvergoedingen.
+- Afrondingsregel bij een halve cent (juridisch en fiscaal).
+- Soort per echte zaak bevestigen.
+- Tarief na het eerste jaar: welk percentage per Founding Member, en wie legt dat vast.
+- B1, B2, B4, C3 en het originele portal-ontwerp, zoals eerder vermeld.

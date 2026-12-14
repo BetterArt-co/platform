@@ -1,4 +1,5 @@
 // Bedrijfslogica van het prototype. Werkt in de browser én in Node (voor tests).
+// Tarieven: bevestigd op 14-12-2026, zie docs/fase1-invoer.md. Gelijk aan app/src/config.js en app/src/tariffs.js.
 (function (root) {
   const ROLES = ['Super Admin', 'Better Art Manager', 'CN Law Finance', 'Collections Staff', 'Founding Member'];
   // Aanname (B1 is nog niet ingevuld): welke rol mag welk scherm zien.
@@ -11,6 +12,12 @@
     portal:     ['Founding Member', 'Super Admin'],
   };
   const STAGES = ['Uitgenodigd', 'Gesprek', 'Getekend', 'Onboarding', 'Actief'];
+  const TARIFF = {
+    regular: { incasso: 72, licentie: 85 },
+    founding: { startPct: 90 },
+    klikCents: 15,
+    klikMakerPct: 90,
+  };
   const canSee = (role, screen) => (ACCESS[screen] || []).includes(role);
 
   // Alle bedragen in hele centen: nooit floats voor geld.
@@ -20,9 +27,24 @@
     const maker = Math.round(amountCents * makerPct / 100);
     return { maker, platform: amountCents - maker }; // som klopt altijd exact
   }
-  const euro = (c) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(c / 100);
-  const clickRevenue = (clicks, centsPerClick) => clicks * centsPerClick;
 
-  root.BA = { ROLES, ACCESS, STAGES, canSee, split, euro, clickRevenue };
+  // Percentage voor de maker. Founding: ingesteld percentage (90 tenzij een beheerder dat wijzigt).
+  // Regular: 72 voor incasso, 85 voor licentie.
+  function makerPctFor(member, soort = 'incasso') {
+    if (member.founding) return member.founding.makerPct ?? TARIFF.founding.startPct;
+    if (!Object.prototype.hasOwnProperty.call(TARIFF.regular, soort)) throw new Error('onbekende soort: ' + soort);
+    return TARIFF.regular[soort];
+  }
+
+  // Klikvergoeding: eerst alle klikken per periode optellen, dan één keer in hele centen verdelen.
+  function klikSplit(clicks) {
+    if (!Number.isInteger(clicks) || clicks < 0) throw new Error('klikken moeten een geheel getal zijn');
+    const gross = clicks * TARIFF.klikCents;
+    return { gross, ...split(gross, TARIFF.klikMakerPct) };
+  }
+
+  const euro = (c) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(c / 100);
+
+  root.BA = { ROLES, ACCESS, STAGES, TARIFF, canSee, split, makerPctFor, klikSplit, euro };
   if (typeof module !== 'undefined') module.exports = root.BA;
 })(typeof window !== 'undefined' ? window : globalThis);

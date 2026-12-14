@@ -180,3 +180,11 @@ input, select, textarea { background: var(--surface); border: 1px solid var(--li
 .rightpanel .tag.orange { color: #ef8240; border-color: #ef824080; }
 .rightpanel .tag.gold { color: var(--gold); border-color: #e1a13580; }
 .rightpanel .tag.brown { color: #e3c4a8; border-color: #e3c4a860; }
+
+/* Melding op het dashboard (tarief na het eerste Founding-jaar) */
+.notice { background: var(--surface); border: 1px solid var(--orange); border-left-width: 4px; border-radius: 6px; padding: 14px 16px; margin-bottom: 26px; }
+.notice .listrow:last-of-type { border-bottom: 0; }
+.notice > .muted { display: block; margin-top: 10px; font-size: 11px; }
+
+/* Checkbox in een formulier: niet de volle breedte */
+.field input[type="checkbox"] { width: auto; padding: 0; margin: 2px 0 0; accent-color: var(--ink); }

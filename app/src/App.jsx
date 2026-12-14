@@ -1,5 +1,5 @@
 import { useEffect, useState } from "react";
-import { ROLES, ACCESS, NAV, MANAGERS, nextCaseStatus } from "./config.js";
+import { ROLES, ACCESS, NAV, MANAGERS, SOORTEN, SOORT_LABEL, TARIFF, nextCaseStatus } from "./config.js";
 import {
   members as seedMembers,
   works as seedWorks,
@@ -11,7 +11,8 @@ import {
   settingsSeed,
 } from "./data.js";
 import { Icon, Tag, Btn, Modal, FormModal, Toast, opts } from "./ui.jsx";
-import { formatEUR, parseEuroToCents, isPct } from "./money.js";
+import { formatEUR, parseEuroToCents, isPct, splitAmount } from "./money.js";
+import { isValidDate, todayISO, makerPctFor, foundingEnd, daysUntil, foundingReviewDue } from "./tariffs.js";
 import {
   Dashboard,
   MembersView,
@@ -76,8 +77,8 @@ export default function App() {
   const effView = pages.length === 0 ? "portal" : !canPortal ? "internal" : view;
   const page = pages.some((p) => p.id === nav) ? nav : pages[0]?.id;
 
-  const pct = settings.payoutPct;
   const flash = (msg) => setToastMsg(msg);
+  const today = todayISO();
 
   // Afgeleide waarden. Gearchiveerde leden tellen niet mee in lijsten en totalen.
   const active = members.filter((m) => !m.archived);
@@ -91,10 +92,27 @@ export default function App() {
   const activeCases = cases.filter((c) => activeIds.has(c.memberId));
   const collectedTotal = activeCases.filter((c) => c.status === "Collected").reduce((s, c) => s + c.amount, 0);
 
+  // Netto voor de maker per zaak, met het tarief van het lid en de soort van de zaak.
+  const netFor = (m, c) => splitAmount(c.amount, makerPctFor(m, c.soort)).net;
+
+  // Founding Members waarvan het tarief na het eerste jaar bevestigd moet worden.
+  const foundingDue = active
+    .filter((m) => foundingReviewDue(m, today))
+    .map((m) => {
+      const end = foundingEnd(m.founding.start);
+      return { member: m, end, daysLeft: daysUntil(end, today) };
+    });
+
   const actions = {
     addMember: (v) => {
       const name = v.name.trim();
       if (!name) return "Enter a name.";
+      let founding = null;
+      if (v.lidsoort === "founding") {
+        const start = v.startdatum.trim();
+        if (!isValidDate(start)) return "Enter the founding start date as YYYY-MM-DD.";
+        founding = { start, makerPct: TARIFF.founding.startPct, reviewedAt: null };
+      }
       setMembers((ms) => {
         const id = Math.max(0, ...ms.map((m) => m.id)) + 1;
         return [
@@ -103,7 +121,7 @@ export default function App() {
             id, number: String(id).padStart(3, "0"), name,
             type: v.type.trim() || "—", platform: v.platform.trim() || "—", platform2: "—",
             status: "Onboarding", manager: v.manager, tags: [], onbDone: 0,
-            joined: "2026", archived: false, notes: "",
+            joined: "2026", archived: false, notes: "", founding,
           },
         ];
       });
@@ -111,6 +129,21 @@ export default function App() {
     },
     updateMember: (id, patch) => {
       setMembers((ms) => ms.map((m) => (m.id === id ? { ...m, ...patch } : m)));
+      flash("Saved");
+    },
+    // Bewerken van een lid. Voor een Founding Member is het percentage na het eerste jaar in te stellen.
+    // Een wijziging of een bevestiging zet de datum van de laatste beoordeling op vandaag.
+    saveMember: (id, v) => {
+      const m = memberById(id);
+      if (!m) return "Member not found.";
+      const patch = { status: v.status, manager: v.manager, notes: v.notes };
+      if (m.founding) {
+        const pct = isPct(v.makerPct);
+        if (pct === null) return "Maker share must be a number between 0 and 100.";
+        const reviewed = pct !== m.founding.makerPct || v.confirm;
+        patch.founding = { ...m.founding, makerPct: pct, reviewedAt: reviewed ? today : m.founding.reviewedAt };
+      }
+      setMembers((ms) => ms.map((x) => (x.id === id ? { ...x, ...patch } : x)));
       flash("Saved");
     },
     archiveMember: (id) => {
@@ -146,11 +179,12 @@ export default function App() {
       const work = workById(Number(v.workId));
       if (!work) return "Choose a work.";
       if (!v.party.trim()) return "Enter the third party.";
+      if (!SOORTEN.includes(v.soort)) return "Choose a soort.";
       setCases((cs) => [
         ...cs,
         {
           id: Math.max(0, ...cs.map((c) => c.id)) + 1,
-          memberId: work.memberId, workId: work.id, party: v.party.trim(), amount, status: "Detected",
+          memberId: work.memberId, workId: work.id, party: v.party.trim(), amount, status: "Detected", soort: v.soort,
         },
       ]);
       flash("Collection case created");
@@ -180,14 +214,11 @@ export default function App() {
     },
     dismissNotif: (id) => setNotifs((ns) => ns.filter((n) => n.id !== id)),
     saveSettings: (v) => {
-      const p = isPct(v.payoutPct);
-      if (p === null) return "Payout must be a number between 0 and 100.";
       if (!v.platformName.trim()) return "Enter a platform name.";
       setSettings({
         platformName: v.platformName.trim(),
         adminEmail: v.adminEmail.trim(),
         defaultManager: v.defaultManager,
-        payoutPct: p,
       });
       flash("Settings saved");
     },
@@ -200,14 +231,17 @@ export default function App() {
     shows,
     docs,
     settings,
-    pct,
     pages,
+    today,
+    foundingDue,
     memberById,
     workById,
     worksOf,
     reusesOf,
     earned,
     collectedTotal,
+    makerPct: makerPctFor,
+    netFor,
     actions,
     openSettings: () => setDialog("settings"),
   };
@@ -293,7 +327,6 @@ export default function App() {
             { key: "platformName", label: "Platform name" },
             { key: "adminEmail", label: "Admin e-mail" },
             { key: "defaultManager", label: "Default manager", type: "select", options: opts(MANAGERS) },
-            { key: "payoutPct", label: "Payout to member (%). Assumption: 72, to confirm", inputMode: "decimal" },
           ]}
           onSubmit={actions.saveSettings}
           onClose={() => setDialog(null)}

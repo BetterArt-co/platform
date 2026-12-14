@@ -1,4 +1,4 @@
-import { PAYOUT_PCT, MANAGERS } from "./config.js";
+import { TARIFF, MANAGERS } from "./config.js";
 
 // FICTIEVE testdata. Geen echte makers, partijen, locaties of bedragen.
 const MEMBER_SEED = [
@@ -25,16 +25,31 @@ const MEMBER_SEED = [
   ["Eva Lund", "Illustrator", "Dribbble", "Behance", "Active", "Manager C", ["Illustration", "Brand"], 7],
 ];
 
+// Founding Members (id = volgnummer). Startdatum van het eerste jaar; reviewedAt = laatste bevestiging van het tarief.
+const FOUNDING_START = {
+  1: "2026-03-01",
+  2: "2025-12-30",
+  3: "2025-06-01",
+  4: "2026-02-15",
+  5: "2026-05-10",
+  6: "2026-09-01",
+};
+
 const JOINED = ["Jan", "Feb", "Mar", "Apr", "May", "Jun"];
 
-export const members = MEMBER_SEED.map(([name, type, platform, platform2, status, manager, tags, onbDone], i) => ({
-  id: i + 1,
-  number: String(i + 1).padStart(3, "0"),
-  name, type, platform, platform2, status, manager, tags, onbDone,
-  joined: `${JOINED[i % 6]} 2025`,
-  archived: false,
-  notes: "",
-}));
+export const members = MEMBER_SEED.map(([name, type, platform, platform2, status, manager, tags, onbDone], i) => {
+  const id = i + 1;
+  const start = FOUNDING_START[id];
+  return {
+    id,
+    number: String(id).padStart(3, "0"),
+    name, type, platform, platform2, status, manager, tags, onbDone,
+    joined: `${JOINED[i % 6]} 2025`,
+    archived: false,
+    notes: "",
+    founding: start ? { start, makerPct: TARIFF.founding.startPct, reviewedAt: null } : null,
+  };
+});
 
 // Werken per lid: 1 tot 3 per lid. Reuses zijn vaste testwaarden.
 const TITLES = ["Late Night Sessions", "Rooftops", "Winter Series", "The Last Train", "Neon Concrete", "Portraits of the City", "Brand Film", "Everyday People", "Pulse", "Quiet Hours", "Harbour Light", "Field Notes"];
@@ -54,29 +69,31 @@ members.forEach((m, i) => {
   }
 });
 
-// Zaken: [lid-id, partij, bedrag in euro, status]. Het werk wordt het eerste werk van het lid.
+// Zaken: [lid-id, partij, bedrag in euro, status, soort]. Het werk wordt het eerste werk van het lid.
+// soort: "incasso" (standaard) of "licentie". Welke zaak licentie is, is een aanname (zie docs/fase1-invoer.md).
 const CASE_SEED = [
-  [1, "Partner A", 340, "Collected"],
-  [2, "Partner B", 280, "In Progress"],
-  [3, "Partner C", 420, "Claimed"],
-  [4, "Partner D", 1200, "In Progress"],
-  [5, "Partner E", 180, "Collected"],
-  [6, "Partner F", 950, "Collected"],
-  [7, "Partner G", 75, "Detected"],
-  [9, "Partner H", 640, "Collected"],
-  [10, "Partner I", 2100, "Claimed"],
-  [11, "Partner J", 310, "In Progress"],
-  [14, "Partner K", 525, "Collected"],
-  [18, "Partner L", 88, "Detected"],
+  [1, "Partner A", 340, "Collected", "incasso"],
+  [2, "Partner B", 280, "In Progress", "incasso"],
+  [3, "Partner C", 420, "Claimed", "licentie"],
+  [4, "Partner D", 1200, "In Progress", "incasso"],
+  [5, "Partner E", 180, "Collected", "incasso"],
+  [6, "Partner F", 950, "Collected", "licentie"],
+  [7, "Partner G", 75, "Detected", "incasso"],
+  [9, "Partner H", 640, "Collected", "incasso"],
+  [10, "Partner I", 2100, "Claimed", "licentie"],
+  [11, "Partner J", 310, "In Progress", "incasso"],
+  [14, "Partner K", 525, "Collected", "incasso"],
+  [18, "Partner L", 88, "Detected", "incasso"],
 ];
 
-export const cases = CASE_SEED.map(([memberId, party, eur, status], i) => ({
+export const cases = CASE_SEED.map(([memberId, party, eur, status, soort], i) => ({
   id: i + 1,
   memberId,
   workId: works.find((w) => w.memberId === memberId).id,
   party,
   amount: eur * 100,
   status,
+  soort,
 }));
 
 // Fee in centen; null betekent TBD.
@@ -94,7 +111,7 @@ export const docs = [
   { id: 3, title: `Quick scan: ${members[2].name}`, type: "Film Maker", status: "In Progress", notes: "Review of co-production agreements pending." },
   { id: 4, title: `Quick scan: ${members[4].name}`, type: "Photographer", status: "Complete", notes: "Portrait and editorial licensing confirmed." },
   { id: 5, title: "Standard Creator Contract", type: "Template", status: "Active", notes: "Used for all new members." },
-  { id: 6, title: "Founding Member Agreement", type: "Template", status: "Active", notes: "Sets the net payout rate per member. The current rate is in Settings." },
+  { id: 6, title: "Founding Member Agreement", type: "Template", status: "Active", notes: "Founding Members receive 90% of all income during year one. After year one the rate is agreed with the member and stays until an admin changes it." },
 ];
 
 export const notifications = [
@@ -122,5 +139,4 @@ export const settingsSeed = {
   platformName: "Better Art",
   adminEmail: "beheer@example.com",
   defaultManager: MANAGERS[0],
-  payoutPct: PAYOUT_PCT,
 };

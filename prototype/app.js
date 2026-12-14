@@ -1,11 +1,16 @@
 (function () {
-  const { ROLES, STAGES, canSee, split, euro, clickRevenue } = BA;
+  const { ROLES, STAGES, TARIFF, canSee, split, makerPctFor, klikSplit, euro } = BA;
   const D = DATA, $ = (s) => document.querySelector(s);
   const lid = (id) => D.leden.find((l) => l.id === id);
+  const SOORT = { incasso: 'Incasso', licentie: 'Licentie' };
   let role = ROLES[0];
   const esc = (s) => String(s).replace(/[&<>"]/g, (c) => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;' }[c]));
   const table = (head, rows) => `<table><thead><tr>${head.map((h) => `<th>${h}</th>`).join('')}</tr></thead><tbody>${rows.map((r) => `<tr>${r.map((c) => `<td>${c}</td>`).join('')}</tr>`).join('')}</tbody></table>`;
   const badge = (t, bad) => `<span class="badge ${bad ? 'bad' : ''}">${esc(t)}</span>`;
+  // Tarief in één regel, zoals in de app.
+  const tarief = (l) => l.founding
+    ? `Founding Member · ${makerPctFor(l)}% op alles`
+    : `Regulier · ${TARIFF.regular.incasso}% incasso / ${TARIFF.regular.licentie}% licentie`;
 
   const screens = {
     dashboard() {
@@ -20,33 +25,44 @@
         table(['Fase', 'Aantal'], STAGES.map((s) => [s, D.leden.filter((l) => l.fase === s).length]));
     },
     leden() {
-      return `<h2>Ledenbeheer</h2>` + table(['Naam', 'Profiel', 'Fase', 'Maker-%', 'Werken'],
-        D.leden.map((l) => [esc(l.naam), l.profiel, badge(l.fase), l.pct + '%', l.werken]));
+      return `<h2>Ledenbeheer</h2>` + table(['Naam', 'Profiel', 'Fase', 'Tarief', 'Werken'],
+        D.leden.map((l) => [esc(l.naam), l.profiel, badge(l.fase), tarief(l), l.werken]));
     },
     catalogus() {
       return `<h2>Catalogus</h2>` + table(['Titel', 'Maker', 'Licentie', 'Rechtenstatus'],
         D.werken.map((w) => [w.titel, esc(lid(w.maker).naam), w.licentie, badge(w.status, w.status !== 'Rechten OK')]));
     },
     campagnes() {
-      return `<h2>Campagnes en klikken</h2>` + D.campagnes.map((c) => `<h3>${esc(c.naam)}</h3><p class="muted">${esc(lid(c.maker).naam)} · ${c.periode}</p>` +
-        table(['Advertentie', 'Trackinglink', 'Klikken', 'Klikvergoeding'],
-          c.ads.map((a) => [a.naam, `<code>${a.link}</code>`, a.klikken, euro(clickRevenue(a.klikken, D.klikCents))]))).join('');
+      // Klikken per campagne eerst optellen, dan één keer verdelen (geen afronding per klik).
+      return `<h2>Campagnes en klikken</h2>` + D.campagnes.map((c) => {
+        const totaal = c.ads.reduce((s, a) => s + a.klikken, 0);
+        const s = klikSplit(totaal);
+        return `<h3>${esc(c.naam)}</h3><p class="muted">${esc(lid(c.maker).naam)} · ${c.periode}</p>` +
+          table(['Advertentie', 'Trackinglink', 'Klikken'], c.ads.map((a) => [a.naam, `<code>${a.link}</code>`, a.klikken])) +
+          `<p>Totaal ${totaal} klikken × ${euro(TARIFF.klikCents)} = <b>${euro(s.gross)}</b>: ${euro(s.maker)} naar de maker, ${euro(s.platform)} naar Better Art.</p>`;
+      }).join('');
     },
     geld() {
-      return `<h2>Facturen en uitbetaling</h2>` + table(['Nr', 'Maker', 'Bedrag', 'Naar maker', 'Better Art', 'Status'],
-        D.facturen.map((f) => { const s = split(f.bedrag, lid(f.maker).pct);
-          return [f.nr, esc(lid(f.maker).naam), euro(f.bedrag), euro(s.maker), euro(s.platform), badge(f.status, f.status === 'Verlopen')]; })) +
+      return `<h2>Facturen en uitbetaling</h2>` + table(['Nr', 'Maker', 'Soort', 'Maker-%', 'Bedrag', 'Naar maker', 'Better Art', 'Status'],
+        D.facturen.map((f) => { const pct = makerPctFor(lid(f.maker), f.soort); const s = split(f.bedrag, pct);
+          return [f.nr, esc(lid(f.maker).naam), SOORT[f.soort], pct + '%', euro(f.bedrag), euro(s.maker), euro(s.platform), badge(f.status, f.status === 'Verlopen')]; })) +
         `<p class="muted">Testmodus. Geen echte betalingen.</p>`;
     },
     portal() {
       const m = lid(1);
       const mine = D.facturen.filter((f) => f.maker === m.id);
+      const voorMij = (f) => split(f.bedrag, makerPctFor(m, f.soort)).maker;
+      const campagnes = D.campagnes.filter((c) => c.maker === m.id);
       return `<h2>Member Portal: ${esc(m.naam)}</h2><div class="cards">
         <div class="card"><b>${m.werken}</b>mijn werken</div>
-        <div class="card"><b>${D.campagnes.filter((c) => c.maker === m.id).length}</b>campagnes</div>
-        <div class="card"><b>${euro(mine.filter((f) => f.status === 'Betaald').reduce((s, f) => s + split(f.bedrag, m.pct).maker, 0))}</b>ontvangen</div></div>
-        <h3>Mijn campagnes</h3>` + D.campagnes.filter((c) => c.maker === m.id).map((c) => `<p>${esc(c.naam)}: ${c.ads.reduce((s, a) => s + a.klikken, 0)} klikken</p>`).join('') +
-        `<h3>Mijn uitbetalingen</h3>` + table(['Factuur', 'Voor mij', 'Status'], mine.map((f) => [f.nr, euro(split(f.bedrag, m.pct).maker), badge(f.status)])) +
+        <div class="card"><b>${campagnes.length}</b>campagnes</div>
+        <div class="card"><b>${euro(mine.filter((f) => f.status === 'Betaald').reduce((s, f) => s + voorMij(f), 0))}</b>ontvangen</div></div>
+        <p class="muted">${tarief(m)}</p>
+        <h3>Mijn campagnes</h3>` + campagnes.map((c) => {
+          const totaal = c.ads.reduce((s, a) => s + a.klikken, 0);
+          return `<p>${esc(c.naam)}: ${totaal} klikken, voor mij ${euro(klikSplit(totaal).maker)}</p>`;
+        }).join('') +
+        `<h3>Mijn uitbetalingen</h3>` + table(['Factuur', 'Soort', 'Voor mij', 'Status'], mine.map((f) => [f.nr, SOORT[f.soort], euro(voorMij(f)), badge(f.status)])) +
         `<p class="muted">De 5 portal-schermen uit de blueprint zijn niet beschikbaar; dit is een aanname.</p>`;
     },
   };

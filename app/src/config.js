@@ -1,10 +1,22 @@
 // Invoerwaarden voor fase 1. Herkomst en status per waarde: docs/fase1-invoer.md.
 
-// Uitbetaling aan de maker in procenten. AANNAME: 72%, later aan te passen in Instellingen.
-export const PAYOUT_PCT = 72;
+// Tarieven, bevestigd op 14-12-2026. Alle percentages zijn het deel voor de maker.
+export const TARIFF = {
+  // Regular Member: uitbetalingen en incasso (72%) en licentie-inkomsten (85%).
+  regular: { incasso: 72, licentie: 85 },
+  // Founding Member: 90% op alle inkomsten gedurende het eerste jaar, vanaf de startdatum van het lid.
+  // Na het eerste jaar blijft het ingestelde percentage staan tot een beheerder het aanpast.
+  founding: { startPct: 90 },
+  // Klikvergoeding: 15 cent per klik, 90/10 voor alle leden.
+  klikCents: 15,
+  klikMakerPct: 90,
+};
 
-// Klikvergoeding in centen. AANNAME uit het prototype, nog niet gekoppeld (komt in E3).
-export const CLICK_CENTS = 5;
+// Vanaf zoveel dagen voor afloop van het eerste Founding-jaar verschijnt een melding op het dashboard.
+export const FOUNDING_WARNING_DAYS = 30;
+
+export const SOORTEN = ["incasso", "licentie"];
+export const SOORT_LABEL = { incasso: "Collection", licentie: "Licence" };
 
 export const ROLES = [
   "Super Admin",

@@ -1,21 +1,30 @@
 import { useState } from "react";
-import { MEMBER_STATUSES, ONBOARDING_STEPS, RIGHTS, MANAGERS, nextCaseStatus } from "./config.js";
+import { MEMBER_STATUSES, ONBOARDING_STEPS, RIGHTS, MANAGERS, SOORTEN, SOORT_LABEL, TARIFF, FOUNDING_WARNING_DAYS, nextCaseStatus } from "./config.js";
 import { Icon, Tag, Btn, Modal, FormModal, Head, Stat, toneFor, opts, initials, downloadCSV } from "./ui.jsx";
-import { formatEUR, splitAmount } from "./money.js";
+import { formatEUR } from "./money.js";
 import { firms } from "./data.js";
+import { foundingEnd, fmtDate, tariffText } from "./tariffs.js";
 
 const sum = (list, f = (x) => x.amount) => list.reduce((s, x) => s + f(x), 0);
 
 const COLS_MEMBERS = "44px minmax(160px,1.4fr) minmax(150px,1.2fr) 120px 64px 72px 110px 84px";
 const COLS_WORKS = "minmax(0,1.6fr) minmax(0,1.2fr) 110px 120px 84px";
-const COLS_CASES = "minmax(0,1.5fr) minmax(0,1fr) 110px 120px 200px";
+const COLS_CASES = "minmax(0,1.5fr) minmax(0,1fr) 110px 100px 120px 200px";
 const COLS_SHOWS = "64px minmax(0,1.5fr) 110px 120px 130px 84px";
-const COLS_FIN = "minmax(0,1.4fr) minmax(0,1fr) 110px 110px 120px";
-const COLS_PORTAL = "minmax(0,1.5fr) 110px 110px 120px";
+const COLS_FIN = "minmax(0,1.3fr) minmax(0,1fr) 96px 84px 110px 120px 120px";
+const COLS_PORTAL = "minmax(0,1.5fr) 100px 110px 84px 120px 120px";
+
+const LIDSOORT = [
+  { value: "regular", label: "Regular Member" },
+  { value: "founding", label: "Founding Member" },
+];
 
 const memberRows = (ctx) => [
-  ["number", "name", "type", "status", "manager", "works", "reuses", "collected_eur"],
-  ...ctx.active.map((m) => [m.number, m.name, m.type, m.status, m.manager, ctx.worksOf(m.id).length, ctx.reusesOf(m.id), (ctx.earned(m.id) / 100).toFixed(2)]),
+  ["number", "name", "type", "status", "manager", "membership", "works", "reuses", "collected_eur"],
+  ...ctx.active.map((m) => [
+    m.number, m.name, m.type, m.status, m.manager, m.founding ? "Founding" : "Regular",
+    ctx.worksOf(m.id).length, ctx.reusesOf(m.id), (ctx.earned(m.id) / 100).toFixed(2),
+  ]),
 ];
 
 const workFields = (list) => [
@@ -29,6 +38,7 @@ const caseFields = (ctx) => [
   { key: "workId", label: "Work", type: "select", options: ctx.works.map((w) => ({ value: String(w.id), label: `${w.title}: ${ctx.memberById(w.memberId)?.name ?? ""}` })) },
   { key: "party", label: "Third party", placeholder: "e.g. Partner M" },
   { key: "amount", label: "Claimed amount (€)", placeholder: "e.g. 350 or 1.200,50", inputMode: "decimal" },
+  { key: "soort", label: "Soort", type: "select", options: SOORTEN.map((s) => ({ value: s, label: SOORT_LABEL[s] })) },
 ];
 
 const showFields = (ctx) => [
@@ -42,7 +52,7 @@ const showFields = (ctx) => [
 const KV = ({ k, v }) => <div className="kv"><span>{k}</span><b>{v}</b></div>;
 
 export function Dashboard({ ctx, go }) {
-  const { active, works, pages } = ctx;
+  const { active, works, pages, foundingDue } = ctx;
   const top = [...active].sort((a, b) => ctx.earned(b.id) - ctx.earned(a.id)).slice(0, 5);
   return (
     <>
@@ -51,6 +61,25 @@ export function Dashboard({ ctx, go }) {
         title="Overview"
         sub={`${active.length} members · ${works.length} registered works · ${formatEUR(ctx.collectedTotal)} collected`}
       />
+      {foundingDue.length > 0 && (
+        <div className="notice">
+          <div className="eyebrow">Founding rate: action needed</div>
+          {foundingDue.map(({ member, end, daysLeft }) => (
+            <button key={member.id} className="listrow" onClick={() => go("members")}>
+              <span className="grow">
+                <b>{member.name}</b>
+                <small>
+                  {daysLeft >= 0
+                    ? `Year one ends ${fmtDate(end)} (${daysLeft} days left)`
+                    : `Year one ended ${fmtDate(end)}, rate not yet confirmed`}
+                </small>
+              </span>
+              <Tag variant="orange">{daysLeft >= 0 ? `${daysLeft} d` : "Overdue"}</Tag>
+            </button>
+          ))}
+          <small className="muted">The rate stays as it is until an admin changes it. Open the member and confirm the rate.</small>
+        </div>
+      )}
       <div className="statusrow">
         {MEMBER_STATUSES.map((s) => (
           <div key={s}>
@@ -167,7 +196,7 @@ export function MembersView({ ctx }) {
               <span className="muted">#{m.number}</span>
               <button className="namecell" onClick={() => open(m.id)}>
                 <span className="avatar dark">{initials(m.name)}</span>
-                <span className="grow"><b>{m.name}</b><small>{m.platform}</small></span>
+                <span className="grow"><b>{m.name}</b><small>{m.platform}{m.founding ? " · Founding" : ""}</small></span>
               </button>
               <span>{m.type}</span>
               <span><Tag variant={toneFor(m.status)}>{m.status}</Tag></span>
@@ -195,6 +224,7 @@ export function MembersView({ ctx }) {
             <Tag variant="ink">#{sel.number}</Tag>
             <Tag variant={toneFor(sel.status)}>{sel.status}</Tag>
             <Tag>{sel.manager}</Tag>
+            {sel.founding && <Tag variant="gold">Founding</Tag>}
             {sel.tags.map((t) => <Tag key={t}>{t}</Tag>)}
           </div>
         </div>
@@ -219,6 +249,14 @@ export function MembersView({ ctx }) {
           </div>
           <KV k="Platforms" v={`${sel.platform} / ${sel.platform2}`} />
           <KV k="Member since" v={sel.joined} />
+          <KV k="Tarief" v={tariffText(sel)} />
+          {sel.founding && (
+            <>
+              <KV k="Founding start" v={fmtDate(sel.founding.start)} />
+              <KV k="Year one ends" v={fmtDate(foundingEnd(sel.founding.start))} />
+              <KV k="Rate last confirmed" v={sel.founding.reviewedAt ? fmtDate(sel.founding.reviewedAt) : "Not yet"} />
+            </>
+          )}
           {sel.notes && <KV k="Internal notes" v={sel.notes} />}
         </>
       )}
@@ -258,28 +296,31 @@ export function MembersView({ ctx }) {
       )}
 
       {tab === "financial" && (() => {
-        const pct = ctx.pct;
         const mine = ctx.cases.filter((c) => c.memberId === sel.id);
-        const gross = sum(mine.filter((c) => c.status === "Collected"));
-        const net = splitAmount(gross, pct).net;
+        const collected = mine.filter((c) => c.status === "Collected");
+        const gross = sum(collected);
+        const net = sum(collected, (c) => ctx.netFor(sel, c));
         return (
           <>
-            <div className="cards">
+            <KV k="Tarief" v={tariffText(sel)} />
+            <div className="cards" style={{ marginTop: 18 }}>
               <Stat label="Collected (gross)" value={formatEUR(gross)} />
-              <Stat label={`Net payout (${pct}%)`} value={formatEUR(net)} />
-              <Stat label={`Platform fee (${100 - pct}%)`} value={formatEUR(gross - net)} />
+              <Stat label="Net payout" value={formatEUR(net)} sub="Per case, at the rate for its soort" />
+              <Stat label="Platform fee" value={formatEUR(gross - net)} />
             </div>
             <div className="tw">
               <div className="tbl">
                 <div className="trow thead" style={{ "--cols": COLS_FIN }}>
-                  <span>Work</span><span>Party</span><span>Gross</span><span>Net to member</span><span>Status</span>
+                  <span>Work</span><span>Party</span><span>Soort</span><span>Maker %</span><span>Gross</span><span>Net to member</span><span>Status</span>
                 </div>
                 {mine.map((c) => (
                   <div key={c.id} className="trow" style={{ "--cols": COLS_FIN }}>
                     <span>{ctx.workById(c.workId)?.title ?? "—"}</span>
                     <span>{c.party}</span>
+                    <span>{SOORT_LABEL[c.soort]}</span>
+                    <span>{ctx.makerPct(sel, c.soort)}%</span>
                     <span>{formatEUR(c.amount)}</span>
-                    <span className="gold">{formatEUR(splitAmount(c.amount, pct).net)}</span>
+                    <span className="gold">{formatEUR(ctx.netFor(sel, c))}</span>
                     <span><Tag variant={toneFor(c.status)}>{c.status}</Tag></span>
                   </div>
                 ))}
@@ -306,6 +347,8 @@ export function MembersView({ ctx }) {
             { key: "type", label: "Type / discipline", placeholder: "e.g. Photographer" },
             { key: "platform", label: "Primary platform", placeholder: "e.g. Instagram" },
             { key: "manager", label: "Assign manager", type: "select", options: opts(MANAGERS) },
+            { key: "lidsoort", label: "Membership", type: "select", options: LIDSOORT },
+            { key: "startdatum", label: "Founding start date (YYYY-MM-DD, Founding only)", placeholder: "e.g. 2026-03-01" },
           ]}
           onSubmit={ctx.actions.addMember}
           onClose={() => setModal(null)}
@@ -315,13 +358,20 @@ export function MembersView({ ctx }) {
         <FormModal
           title={`Edit: ${sel.name}`}
           submitLabel="Save changes"
-          initial={{ status: sel.status, manager: sel.manager, notes: sel.notes }}
+          initial={{
+            status: sel.status, manager: sel.manager, notes: sel.notes,
+            makerPct: String(sel.founding?.makerPct ?? ""), confirm: false,
+          }}
           fields={[
             { key: "status", label: "Status", type: "select", options: opts(MEMBER_STATUSES) },
             { key: "manager", label: "Manager", type: "select", options: opts(MANAGERS) },
             { key: "notes", label: "Internal notes", type: "textarea" },
+            ...(sel.founding ? [
+              { key: "makerPct", label: `Founding maker share (%). Default ${TARIFF.founding.startPct}. A changed share counts as reviewed.`, inputMode: "decimal" },
+              { key: "confirm", label: "Rate confirmed with the member (sets the review date)", type: "check" },
+            ] : []),
           ]}
-          onSubmit={(v) => ctx.actions.updateMember(sel.id, v)}
+          onSubmit={(v) => ctx.actions.saveMember(sel.id, v)}
           onClose={() => setModal(null)}
         />
       )}
@@ -482,7 +532,7 @@ export function CollectionView({ ctx }) {
       <div className="tw">
         <div className="tbl">
           <div className="trow thead" style={{ "--cols": COLS_CASES }}>
-            <span>Work / party</span><span>Member</span><span>Amount</span><span>Status</span><span>Actions</span>
+            <span>Work / party</span><span>Member</span><span>Amount</span><span>Soort</span><span>Status</span><span>Actions</span>
           </div>
           {cs.map((c) => {
             const next = nextCaseStatus(c.status);
@@ -491,6 +541,7 @@ export function CollectionView({ ctx }) {
                 <span className="grow"><b>{ctx.workById(c.workId)?.title ?? "—"}</b><small>{c.party}</small></span>
                 <span>{ctx.memberById(c.memberId)?.name}</span>
                 <span className="gold">{formatEUR(c.amount)}</span>
+                <span>{SOORT_LABEL[c.soort]}</span>
                 <span><Tag variant={toneFor(c.status)}>{c.status}</Tag></span>
                 <span className="btnrow">
                   <Btn small onClick={() => setViewId(c.id)}>View</Btn>
@@ -509,6 +560,7 @@ export function CollectionView({ ctx }) {
         <Modal title={viewingWork?.title ?? "Case"} onClose={() => setViewId(null)} footer={<Btn onClick={() => setViewId(null)}>Close</Btn>}>
           <KV k="Member" v={ctx.memberById(viewing.memberId)?.name} />
           <KV k="Third party" v={viewing.party} />
+          <KV k="Soort" v={SOORT_LABEL[viewing.soort]} />
           <KV k="Claimed amount" v={formatEUR(viewing.amount)} />
           <KV k="Status" v={viewing.status} />
         </Modal>
@@ -584,6 +636,33 @@ export function FirmView({ ctx }) {
         ))}
       </div>
       <div className="section">
+        <div className="eyebrow">Confirmed tariffs</div>
+        <div className="grid2">
+          <div className="card">
+            <div className="row"><b>Regular Member</b></div>
+            <p className="muted italic">
+              Collections and payouts: {TARIFF.regular.incasso}% to the member, {100 - TARIFF.regular.incasso}% to Better Art.
+              Licence income: {TARIFF.regular.licentie}% / {100 - TARIFF.regular.licentie}%.
+            </p>
+          </div>
+          <div className="card">
+            <div className="row"><b>Founding Member</b></div>
+            <p className="muted italic">
+              {TARIFF.founding.startPct}% to the member on all income (licence, collection and payouts) during year one.
+              After year one the rate is agreed with the member and stays until an admin changes it.
+              The dashboard shows a notice {FOUNDING_WARNING_DAYS} days before the end of year one.
+            </p>
+          </div>
+          <div className="card">
+            <div className="row"><b>Click fee</b></div>
+            <p className="muted italic">
+              {formatEUR(TARIFF.klikCents)} per click. {TARIFF.klikMakerPct}% to the member, {100 - TARIFF.klikMakerPct}% to Better Art.
+              Clicks are added up per period, then split once.
+            </p>
+          </div>
+        </div>
+      </div>
+      <div className="section">
         <div className="eyebrow">Platform actions</div>
         <div className="actions">
           <Btn variant="primary" onClick={() => downloadCSV("members.csv", memberRows(ctx))}><Icon n="download" s={11} c="#faede4" /> Export member list (CSV)</Btn>
@@ -600,10 +679,9 @@ export function PortalView({ ctx }) {
   const m = ctx.active.find((x) => x.id === selId) ?? ctx.active[0];
   if (!m) return <div className="empty">No members yet.</div>;
 
-  const pct = ctx.pct;
   const mine = ctx.cases.filter((c) => c.memberId === m.id);
-  const received = sum(mine.filter((c) => c.status === "Collected"), (c) => splitAmount(c.amount, pct).net);
-  const expected = sum(mine.filter((c) => c.status !== "Collected"), (c) => splitAmount(c.amount, pct).net);
+  const received = sum(mine.filter((c) => c.status === "Collected"), (c) => ctx.netFor(m, c));
+  const expected = sum(mine.filter((c) => c.status !== "Collected"), (c) => ctx.netFor(m, c));
 
   return (
     <div className="portal">
@@ -620,7 +698,7 @@ export function PortalView({ ctx }) {
         <div className="cards">
           <Stat label="Works" value={ctx.worksOf(m.id).length} />
           <Stat label="Reuses detected" value={ctx.reusesOf(m.id)} />
-          <Stat label="Received (net)" value={formatEUR(received)} sub={`${pct}% of collected`} />
+          <Stat label="Received (net)" value={formatEUR(received)} sub={tariffText(m)} />
           <Stat label="Expected (net)" value={formatEUR(expected)} sub="Claimed or in progress" />
         </div>
         <div className="tabs">
@@ -644,13 +722,15 @@ export function PortalView({ ctx }) {
           <div className="tw">
             <div className="tbl">
               <div className="trow thead" style={{ "--cols": COLS_PORTAL }}>
-                <span>Work</span><span>Claimed</span><span>Your share ({pct}%)</span><span>Status</span>
+                <span>Work</span><span>Soort</span><span>Claimed</span><span>Maker %</span><span>Your share</span><span>Status</span>
               </div>
               {mine.map((c) => (
                 <div key={c.id} className="trow" style={{ "--cols": COLS_PORTAL }}>
                   <span>{ctx.workById(c.workId)?.title ?? "—"}</span>
+                  <span>{SOORT_LABEL[c.soort]}</span>
                   <span>{formatEUR(c.amount)}</span>
-                  <span className="gold">{formatEUR(splitAmount(c.amount, pct).net)}</span>
+                  <span>{ctx.makerPct(m, c.soort)}%</span>
+                  <span className="gold">{formatEUR(ctx.netFor(m, c))}</span>
                   <span><Tag variant={toneFor(c.status)}>{c.status}</Tag></span>
                 </div>
               ))}

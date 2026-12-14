@@ -102,6 +102,8 @@ export function FormModal({ title, fields, initial = {}, submitLabel = "Save", o
               </select>
             ) : f.type === "textarea" ? (
               <textarea rows={3} value={v[f.key]} onChange={set(f.key)} placeholder={f.placeholder} />
+            ) : f.type === "check" ? (
+              <input type="checkbox" checked={!!v[f.key]} onChange={(e) => setV((p) => ({ ...p, [f.key]: e.target.checked }))} />
             ) : (
               <input value={v[f.key]} onChange={set(f.key)} placeholder={f.placeholder} inputMode={f.inputMode} />
             )}
