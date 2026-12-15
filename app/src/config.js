@@ -1,15 +1,16 @@
 // Invoerwaarden voor fase 1. Herkomst en status per waarde: docs/fase1-invoer.md.
 
-// Tarieven, bevestigd op 14-12-2026. Alle percentages zijn het deel voor de maker.
+// Tarieven. Alle percentages zijn het deel voor de maker.
+// Gewijzigd op 15-12-2026 op verzoek van de opdrachtgever: Regular Member 85/15, ook op klikken.
 export const TARIFF = {
-  // Regular Member: uitbetalingen en incasso (72%) en licentie-inkomsten (85%).
-  regular: { incasso: 72, licentie: 85 },
+  // Regular Member: incasso, uitbetalingen en licentie-inkomsten (85%).
+  regular: { incasso: 85, licentie: 85 },
   // Founding Member: 90% op alle inkomsten gedurende het eerste jaar, vanaf de startdatum van het lid.
   // Na het eerste jaar blijft het ingestelde percentage staan tot een beheerder het aanpast.
   founding: { startPct: 90 },
-  // Klikvergoeding: 15 cent per klik, 90/10 voor alle leden.
+  // Klikvergoeding: 15 cent per klik. Regular Member 85/15, Founding Member 90/10 (ongewijzigd).
   klikCents: 15,
-  klikMakerPct: 90,
+  klikMakerPct: { regular: 85, founding: 90 },
 };
 
 // Vanaf zoveel dagen voor afloop van het eerste Founding-jaar verschijnt een melding op het dashboard.

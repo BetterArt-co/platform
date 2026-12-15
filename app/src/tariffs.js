@@ -44,18 +44,22 @@ export const foundingReviewDue = (member, today) => {
 };
 
 // Het percentage voor de maker. Founding: het ingestelde percentage (90 tenzij een beheerder dat wijzigt).
-// Regular: 72 voor incasso, 85 voor licentie.
+// Regular: 85 voor incasso en licentie.
 export const makerPctFor = (member, soort = "incasso") => {
   if (member.founding) return member.founding.makerPct ?? TARIFF.founding.startPct;
   if (!Object.hasOwn(TARIFF.regular, soort)) throw new Error(`onbekende soort: ${soort}`);
   return TARIFF.regular[soort];
 };
 
+// Percentage voor de maker op klikken. Vast per soort lid: het Founding-percentage na het eerste jaar
+// (dat per lid kan wijzigen) geldt niet voor klikken.
+export const klikPctFor = (member) => (member.founding ? TARIFF.klikMakerPct.founding : TARIFF.klikMakerPct.regular);
+
 // Klikvergoeding. Eerst alle klikken van de periode optellen, dan één keer in hele centen verdelen.
 // Niet per klik afronden: dat geeft bij veel kleine klikken een ander totaal.
-export const clickShare = (clicks) => {
+export const clickShare = (member, clicks) => {
   if (!Number.isInteger(clicks) || clicks < 0) throw new Error("klikken moeten een geheel getal zijn");
-  return splitAmount(clicks * TARIFF.klikCents, TARIFF.klikMakerPct);
+  return splitAmount(clicks * TARIFF.klikCents, klikPctFor(member));
 };
 
 // Weergave: 30 Dec 2026.

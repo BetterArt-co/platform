@@ -21,7 +21,7 @@ window.DATA = {
     { id: 2, naam: 'Najaarscampagne (voorbeeld)', maker: 2, periode: '2026-09 t/m 2027-02', ads: [
       { naam: 'Advertentie 1', link: 'go.voorbeeld.nl/b1', klikken: 310 } ] },
   ],
-  // soort: 'incasso' (72% regulier) of 'licentie' (85% regulier). Founding Members krijgen 90% op beide.
+  // soort: 'incasso' of 'licentie'. Regular Members krijgen 85% op beide, Founding Members 90%.
   facturen: [
     { nr: 'F-0001', maker: 1, soort: 'incasso', bedrag: 125000, status: 'Betaald' },
     { nr: 'F-0002', maker: 2, soort: 'incasso', bedrag: 48000, status: 'Open' },

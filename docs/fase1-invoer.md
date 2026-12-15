@@ -8,20 +8,21 @@ Dit document is de invoerlijst voor de bouw van fase 1 (plan stap B en C3). Per 
 
 Alle namen, partijen, locaties en bedragen in de testdata zijn fictief.
 
-**Bijgewerkt 14-12-2026.** De tarieven zijn bevestigd. Daarbij zijn de Founding-startdatum, de melding voor het tarief na het eerste jaar en de klikvergoeding toegevoegd aan de rekenlogica, de app en het prototype.
+**Bijgewerkt 15-12-2026.** Op verzoek van de opdrachtgever is het tarief van de Regular Members gewijzigd naar 85/15, ook op klikken. De Founding-regels zijn ongewijzigd. Zie "Wijzigingen" onderaan.
 
 ## Tarieven (B3)
 
 | Onderdeel | Waarde | Status | Waar in de code |
 |---|---|---|---|
-| Regular Member: incasso en uitbetalingen | 72% naar de maker, 28% Better Art | Bevestigd | `app/src/config.js` (`TARIFF.regular.incasso`), `prototype/logic.js` |
-| Regular Member: licentie-inkomsten | 85% naar de maker, 15% Better Art | Bevestigd | `TARIFF.regular.licentie` |
+| Regular Member: incasso en uitbetalingen | 85% naar de maker, 15% Better Art | Gewijzigd 15-12-2026 (was 72%) | `app/src/config.js` (`TARIFF.regular.incasso`), `prototype/logic.js` |
+| Regular Member: licentie-inkomsten | 85% naar de maker, 15% Better Art | Bevestigd (ongewijzigd) | `TARIFF.regular.licentie` |
 | Founding Member: eerste jaar | 90% naar de maker, 10% Better Art, op alle inkomsten (licenties, incasso en uitbetalingen) | Bevestigd | `TARIFF.founding.startPct`, veld `founding` per lid |
 | Founding Member: startdatum | Per lid vastgelegd. Het eerste jaar loopt een jaar vanaf die datum. | Bevestigd (regel). Datums in de testdata zijn fictief. | `app/src/data.js` (`FOUNDING_START`), veld in "Add member" |
 | Founding Member: na het eerste jaar | Geen automatische overgang naar een ander tarief. Het ingestelde percentage blijft staan tot een beheerder het aanpast. Het tarief wordt door Better Art in overleg met het lid bepaald. | Bevestigd (regel). Het percentage per lid is open. | `member.founding.makerPct`, Edit member |
 | Melding voor het tarief na het eerste jaar | 30 dagen voor afloop verschijnt een melding op het dashboard. De melding blijft staan tot het tarief is bevestigd (Edit member, "Rate confirmed"). | Bevestigd | `FOUNDING_WARNING_DAYS`, `foundingReviewDue` in `app/src/tariffs.js` |
 | Klikvergoeding | 15 cent per klik (€0,15) | Bevestigd | `TARIFF.klikCents` |
-| Verdeling klikvergoeding | 90% naar de maker (13,5 cent per klik), 10% naar Better Art (1,5 cent per klik), voor alle leden | Bevestigd | `TARIFF.klikMakerPct`, `clickShare` (app) en `klikSplit` (prototype) |
+| Verdeling klikvergoeding, Regular Member | 85% naar de maker (12,75 cent per klik), 15% naar Better Art (2,25 cent per klik) | Gewijzigd 15-12-2026 (was 90/10) | `TARIFF.klikMakerPct.regular`, `klikPctFor` en `clickShare` (app), `klikSplit` (prototype) |
+| Verdeling klikvergoeding, Founding Member | 90% naar de maker (13,5 cent per klik), 10% naar Better Art (1,5 cent per klik) | Ongewijzigd. Het verzoek noemde alleen Regular Members. Bevestigen. | `TARIFF.klikMakerPct.founding` |
 | Rekenvolgorde klikken | Eerst alle klikken per periode optellen, dan het totaal in hele centen berekenen, dan één keer verdelen. Niet per klik afronden. | Bevestigd | `clickShare`, `klikSplit` |
 | Afrondingsregel bij een halve cent | De maker krijgt het afgeronde bedrag (halve cent naar boven), Better Art de rest. Zo klopt de som altijd. | Aanname in de code. Juridisch en fiscaal te bevestigen. | `app/src/money.js` (`splitAmount`), `prototype/logic.js` (`split`) |
 | Soort per zaak (incasso of licentie) | Bij elke zaak kies je de soort. Het tarief van het lid geldt per soort. | Aanname in de testdata: welke fictieve zaken licentie zijn. Per echte zaak te bevestigen. | `app/src/data.js` (`CASE_SEED`), veld `soort` |
@@ -68,7 +69,7 @@ Voorstel, nog te bevestigen:
 - Gegevens worden alleen in het geheugen van de browser bewaard. Bij herladen is alles weer testdata, ook bevestigingen van tarieven. Opslag hoort bij E1.
 - Geen echte login, tweestapsverificatie of auditlog (E1). Wie het tarief bevestigt, wordt niet vastgelegd.
 - Het tarief wordt in de app niet op serverniveau afgedwongen. Dat hoort bij de backend (E1).
-- Standaardtarieven (72%, 85%, 90%, klikvergoeding) staan in `config.js`. Wijzigen daarvan is een codewijziging. In het scherm is alleen het percentage per Founding Member aan te passen.
+- Standaardtarieven (85%, 90%, klikvergoeding) staan in `config.js`. Wijzigen daarvan is een codewijziging. In het scherm is alleen het percentage per Founding Member aan te passen.
 - Het uitbetalingspercentage in Instellingen is verwijderd: het tarief hoort bij het lid of bij `config.js`.
 - De klikvergoeding staat in het prototype en in de tests, niet in de React-app (die heeft nog geen campagnes).
 - Geen import van de Founding Member-dossiers (E2).
@@ -83,3 +84,9 @@ Voorstel, nog te bevestigen:
 5. Tarief na het eerste jaar: welk percentage per Founding Member, en wie legt dat vast? De app houdt het bij tot een beheerder het aanpast.
 6. Rollenmatrix (B1), onboardingfases (B2), teksten (B4) en scope (C3): nog te bevestigen.
 7. Het originele Member Portal-ontwerp: nog niet ontvangen. Het portal in de app is een tussenversie.
+8. Klikken van Founding Members: nu 90/10 gehouden, omdat het verzoek alleen Regular Members noemde. Bevestigen.
+
+## Wijzigingen
+
+- **15-12-2026**, op verzoek van de opdrachtgever: Regular Member incasso en uitbetalingen van 72% naar 85%. Klikvergoeding Regular Member van 90/10 naar 85/15. Licentie (85%) en Founding Member (90%, ook op klikken) zijn ongewijzigd.
+- **14-12-2026**: eerste bevestiging van de tarieven, met Founding-startdatum, melding en klikvergoeding.

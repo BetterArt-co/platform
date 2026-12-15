@@ -656,7 +656,8 @@ export function FirmView({ ctx }) {
           <div className="card">
             <div className="row"><b>Click fee</b></div>
             <p className="muted italic">
-              {formatEUR(TARIFF.klikCents)} per click. {TARIFF.klikMakerPct}% to the member, {100 - TARIFF.klikMakerPct}% to Better Art.
+              {formatEUR(TARIFF.klikCents)} per click. Regular Member: {TARIFF.klikMakerPct.regular}% to the member, {100 - TARIFF.klikMakerPct.regular}% to Better Art.
+              Founding Member: {TARIFF.klikMakerPct.founding}% / {100 - TARIFF.klikMakerPct.founding}%.
               Clicks are added up per period, then split once.
             </p>
           </div>

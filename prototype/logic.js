@@ -12,11 +12,12 @@
     portal:     ['Founding Member', 'Super Admin'],
   };
   const STAGES = ['Uitgenodigd', 'Gesprek', 'Getekend', 'Onboarding', 'Actief'];
+  // Gewijzigd 15-12-2026: Regular Member 85/15, ook op klikken. Founding Member 90% op alles, klikken 90/10.
   const TARIFF = {
-    regular: { incasso: 72, licentie: 85 },
+    regular: { incasso: 85, licentie: 85 },
     founding: { startPct: 90 },
     klikCents: 15,
-    klikMakerPct: 90,
+    klikMakerPct: { regular: 85, founding: 90 },
   };
   const canSee = (role, screen) => (ACCESS[screen] || []).includes(role);
 
@@ -29,7 +30,7 @@
   }
 
   // Percentage voor de maker. Founding: ingesteld percentage (90 tenzij een beheerder dat wijzigt).
-  // Regular: 72 voor incasso, 85 voor licentie.
+  // Regular: 85 voor incasso en licentie.
   function makerPctFor(member, soort = 'incasso') {
     if (member.founding) return member.founding.makerPct ?? TARIFF.founding.startPct;
     if (!Object.prototype.hasOwnProperty.call(TARIFF.regular, soort)) throw new Error('onbekende soort: ' + soort);
@@ -37,10 +38,11 @@
   }
 
   // Klikvergoeding: eerst alle klikken per periode optellen, dan één keer in hele centen verdelen.
-  function klikSplit(clicks) {
+  function klikSplit(member, clicks) {
     if (!Number.isInteger(clicks) || clicks < 0) throw new Error('klikken moeten een geheel getal zijn');
+    const pct = member.founding ? TARIFF.klikMakerPct.founding : TARIFF.klikMakerPct.regular;
     const gross = clicks * TARIFF.klikCents;
-    return { gross, ...split(gross, TARIFF.klikMakerPct) };
+    return { gross, ...split(gross, pct) };
   }
 
   const euro = (c) => new Intl.NumberFormat('nl-NL', { style: 'currency', currency: 'EUR' }).format(c / 100);

@@ -36,7 +36,7 @@
       // Klikken per campagne eerst optellen, dan één keer verdelen (geen afronding per klik).
       return `<h2>Campagnes en klikken</h2>` + D.campagnes.map((c) => {
         const totaal = c.ads.reduce((s, a) => s + a.klikken, 0);
-        const s = klikSplit(totaal);
+        const s = klikSplit(lid(c.maker), totaal);
         return `<h3>${esc(c.naam)}</h3><p class="muted">${esc(lid(c.maker).naam)} · ${c.periode}</p>` +
           table(['Advertentie', 'Trackinglink', 'Klikken'], c.ads.map((a) => [a.naam, `<code>${a.link}</code>`, a.klikken])) +
           `<p>Totaal ${totaal} klikken × ${euro(TARIFF.klikCents)} = <b>${euro(s.gross)}</b>: ${euro(s.maker)} naar de maker, ${euro(s.platform)} naar Better Art.</p>`;
@@ -60,7 +60,7 @@
         <p class="muted">${tarief(m)}</p>
         <h3>Mijn campagnes</h3>` + campagnes.map((c) => {
           const totaal = c.ads.reduce((s, a) => s + a.klikken, 0);
-          return `<p>${esc(c.naam)}: ${totaal} klikken, voor mij ${euro(klikSplit(totaal).maker)}</p>`;
+          return `<p>${esc(c.naam)}: ${totaal} klikken, voor mij ${euro(klikSplit(m, totaal).maker)}</p>`;
         }).join('') +
         `<h3>Mijn uitbetalingen</h3>` + table(['Factuur', 'Soort', 'Voor mij', 'Status'], mine.map((f) => [f.nr, SOORT[f.soort], euro(voorMij(f)), badge(f.status)])) +
         `<p class="muted">De 5 portal-schermen uit de blueprint zijn niet beschikbaar; dit is een aanname.</p>`;

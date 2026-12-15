@@ -160,3 +160,42 @@ Controlegetallen:
 - Soort per echte zaak bevestigen.
 - Tarief na het eerste jaar: welk percentage per Founding Member, en wie legt dat vast.
 - B1, B2, B4, C3 en het originele portal-ontwerp, zoals eerder vermeld.
+
+---
+
+# Testfase 1e: tarief Regular Member gewijzigd naar 85/15
+
+Datum: 2026-12-15. Op verzoek van de opdrachtgever.
+
+## Wijziging
+- Regular Member: incasso en uitbetalingen van 72% naar 85%. Licentie blijft 85%.
+- Klikvergoeding Regular Member: van 90/10 naar 85/15 (12,75 cent voor de maker per klik, 2,25 cent voor Better Art).
+- Founding Member: ongewijzigd. 90% op alle inkomsten, klikken ook 90/10.
+
+## Wat is aangepast
+- `app/src/config.js`: `TARIFF.regular` is 85/85. `klikMakerPct` is nu per soort lid: `{ regular: 85, founding: 90 }`.
+- `app/src/tariffs.js`: `klikPctFor(member)` (nieuw). `clickShare(member, clicks)` krijgt nu het lid mee.
+- `app/src/views.jsx`: de Firm-pagina toont de klikpercentages per soort lid.
+- `prototype/logic.js`, `prototype/app.js`, `prototype/data.js`: `klikSplit(member, clicks)`, tarieven en tekst.
+- Tests, `docs/fase1-invoer.md` en `prototype/screenshot-geld.png` bijgewerkt.
+
+## Testresultaten
+| Test | Resultaat |
+|---|---|
+| `npm test` in `app/` (node:test) | 22 van 22 geslaagd |
+| `node test/logic.test.js` (prototype) | 18 van 18 geslaagd |
+| Browsertest (Playwright) | 32 van 32 geslaagd, geen console-fouten |
+| `npx vite build` in `app/` | geslaagd |
+| Prototype in de browser | Alle bedragen controleren met de nieuwe percentages. Geen fouten. |
+
+Controlegetallen:
+- Regular, 1.000 klikken = €150,00: €127,50 voor de maker, €22,50 voor Better Art.
+- Regular, 3 klikken = 45 cent: 38,25 cent wordt 38 voor de maker, 7 voor Better Art.
+- Regular, campagne met 310 klikken = €46,50: 3.952,5 cent wordt 3.953 voor de maker (€39,53), €6,97 voor Better Art. Dit is de halve-centregel.
+- Leila (Regular, incasso, €640,00): €544,00 netto.
+- Founding, 1.000 klikken: €135,00 voor de maker, €15,00 voor Better Art (ongewijzigd).
+
+## Aandachtspunten
+- Klikken van Founding Members zijn 90/10 gehouden. Het verzoek noemde alleen Regular Members. Bevestigen.
+- Het Founding-percentage na het eerste jaar, dat per lid kan veranderen, geldt niet voor klikken. Klikken blijven vast 90/10.
+- Met 85% voor incasso én licentie is er nu geen verschil meer tussen de twee soorten voor Regular Members. De twee instellingen blijven apart in `config.js`, zodat ze later weer uit elkaar kunnen.

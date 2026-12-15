@@ -2,7 +2,7 @@ import { test } from "node:test";
 import assert from "node:assert/strict";
 import { members } from "../src/data.js";
 import { splitAmount } from "../src/money.js";
-import { makerPctFor, foundingEnd, daysUntil, foundingReviewDue, clickShare, isValidDate, addYear } from "../src/tariffs.js";
+import { makerPctFor, foundingEnd, daysUntil, foundingReviewDue, clickShare, klikPctFor, isValidDate, addYear } from "../src/tariffs.js";
 
 // Vaste "vandaag" zodat de meldingen reproduceerbaar zijn.
 const TODAY = "2026-12-14";
@@ -18,8 +18,8 @@ test("seed: zes Founding Members, de rest Regular", () => {
   assert.equal(kasper.founding, null);
 });
 
-test("tarief Regular Member: 72% incasso, 85% licentie", () => {
-  assert.equal(makerPctFor(kasper, "incasso"), 72);
+test("tarief Regular Member: 85% op incasso en licentie", () => {
+  assert.equal(makerPctFor(kasper, "incasso"), 85);
   assert.equal(makerPctFor(kasper, "licentie"), 85);
 });
 
@@ -77,34 +77,55 @@ test("melding: Sanne, tarief alleen bevestigd vóór het venster (2026-01-01)", 
   assert.equal(foundingReviewDue(reviewed(sanne, "2026-01-01"), TODAY), true);
 });
 
-test("klikvergoeding: 1000 klikken = 15.000 cent, 13.500 voor de maker en 1.500 voor Better Art", () => {
-  const s = clickShare(1000);
+test("klikpercentage: Regular Member 85, Founding Member 90", () => {
+  assert.equal(klikPctFor(kasper), 85);
+  assert.equal(klikPctFor(noor), 90);
+});
+
+test("klikvergoeding Regular Member: 1000 klikken = 15.000 cent, 12.750 voor de maker en 2.250 voor Better Art", () => {
+  const s = clickShare(kasper, 1000);
+  assert.equal(s.gross, 15000);
+  assert.equal(s.net, 12750);
+  assert.equal(s.fee, 2250);
+});
+
+test("klikvergoeding Founding Member: 1000 klikken = 15.000 cent, 13.500 voor de maker en 1.500 voor Better Art", () => {
+  const s = clickShare(noor, 1000);
   assert.equal(s.gross, 15000);
   assert.equal(s.net, 13500);
   assert.equal(s.fee, 1500);
 });
 
-test("klikvergoeding: 3 klikken, afgerond op het totaal (40,5 naar 41 cent)", () => {
-  const s = clickShare(3);
+test("klikvergoeding Regular Member: 3 klikken, 38,25 cent wordt 38 voor de maker en 7 voor Better Art", () => {
+  const s = clickShare(kasper, 3);
+  assert.equal(s.gross, 45);
+  assert.equal(s.net, 38);
+  assert.equal(s.fee, 7);
+});
+
+test("klikvergoeding Founding Member: 3 klikken, 40,5 cent wordt 41 voor de maker en 4 voor Better Art", () => {
+  const s = clickShare(noor, 3);
   assert.equal(s.gross, 45);
   assert.equal(s.net, 41);
   assert.equal(s.fee, 4);
 });
 
-test("klikvergoeding: maker + Better Art = totaal, voor 0 t/m 999 klikken", () => {
-  for (let c = 0; c < 1000; c++) {
-    const s = clickShare(c);
-    assert.equal(s.net + s.fee, s.gross, `klikken ${c}`);
+test("klikvergoeding: maker + Better Art = totaal, voor 0 t/m 999 klikken, beide soorten leden", () => {
+  for (const m of [kasper, noor]) {
+    for (let c = 0; c < 1000; c++) {
+      const s = clickShare(m, c);
+      assert.equal(s.net + s.fee, s.gross, `klikken ${c}`);
+    }
   }
 });
 
 test("klikvergoeding: geen kommagetallen of negatieve klikken", () => {
-  assert.throws(() => clickShare(1.5));
-  assert.throws(() => clickShare(-1));
+  assert.throws(() => clickShare(kasper, 1.5));
+  assert.throws(() => clickShare(kasper, -1));
 });
 
 test("uitsplitsing van bedragen: som klopt voor alle tarieven, 0 t/m 999 cent", () => {
-  for (const pct of [72, 85, 90]) {
+  for (const pct of [85, 90]) {
     for (let c = 0; c < 1000; c++) {
       const s = splitAmount(c, pct);
       assert.equal(s.net + s.fee, c, `${pct}% van ${c}`);
